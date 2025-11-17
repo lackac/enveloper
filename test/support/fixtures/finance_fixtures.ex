@@ -17,4 +17,18 @@ defmodule Enveloper.FinanceFixtures do
     {:ok, envelope} = Enveloper.Finance.create_envelope(scope, attrs)
     envelope
   end
+
+  @doc """
+  Generate a income.
+  """
+  def income_fixture(scope, attrs \\ %{}) do
+    attrs =
+      Enum.into(attrs, %{
+        amount: 42,
+        description: "some description"
+      })
+
+    {:ok, income} = Enveloper.Finance.create_income(scope, attrs)
+    income
+  end
 end

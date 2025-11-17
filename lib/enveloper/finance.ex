@@ -144,4 +144,143 @@ defmodule Enveloper.Finance do
 
     Envelope.changeset(envelope, attrs, scope)
   end
+
+  alias Enveloper.Finance.Income
+  alias Enveloper.Accounts.Scope
+
+  @doc """
+  Subscribes to scoped notifications about any income changes.
+
+  The broadcasted messages match the pattern:
+
+    * {:created, %Income{}}
+    * {:updated, %Income{}}
+    * {:deleted, %Income{}}
+
+  """
+  def subscribe_incomes(%Scope{} = scope) do
+    key = scope.user.id
+
+    Phoenix.PubSub.subscribe(Enveloper.PubSub, "user:#{key}:incomes")
+  end
+
+  defp broadcast_income(%Scope{} = scope, message) do
+    key = scope.user.id
+
+    Phoenix.PubSub.broadcast(Enveloper.PubSub, "user:#{key}:incomes", message)
+  end
+
+  @doc """
+  Returns the list of incomes.
+
+  ## Examples
+
+      iex> list_incomes(scope)
+      [%Income{}, ...]
+
+  """
+  def list_incomes(%Scope{} = scope) do
+    Repo.all_by(Income, user_id: scope.user.id)
+  end
+
+  @doc """
+  Gets a single income.
+
+  Raises `Ecto.NoResultsError` if the Income does not exist.
+
+  ## Examples
+
+      iex> get_income!(scope, 123)
+      %Income{}
+
+      iex> get_income!(scope, 456)
+      ** (Ecto.NoResultsError)
+
+  """
+  def get_income!(%Scope{} = scope, id) do
+    Repo.get_by!(Income, id: id, user_id: scope.user.id)
+  end
+
+  @doc """
+  Creates a income.
+
+  ## Examples
+
+      iex> create_income(scope, %{field: value})
+      {:ok, %Income{}}
+
+      iex> create_income(scope, %{field: bad_value})
+      {:error, %Ecto.Changeset{}}
+
+  """
+  def create_income(%Scope{} = scope, attrs) do
+    with {:ok, income = %Income{}} <-
+           %Income{}
+           |> Income.changeset(attrs, scope)
+           |> Repo.insert() do
+      broadcast_income(scope, {:created, income})
+      {:ok, income}
+    end
+  end
+
+  @doc """
+  Updates a income.
+
+  ## Examples
+
+      iex> update_income(scope, income, %{field: new_value})
+      {:ok, %Income{}}
+
+      iex> update_income(scope, income, %{field: bad_value})
+      {:error, %Ecto.Changeset{}}
+
+  """
+  def update_income(%Scope{} = scope, %Income{} = income, attrs) do
+    true = income.user_id == scope.user.id
+
+    with {:ok, income = %Income{}} <-
+           income
+           |> Income.changeset(attrs, scope)
+           |> Repo.update() do
+      broadcast_income(scope, {:updated, income})
+      {:ok, income}
+    end
+  end
+
+  @doc """
+  Deletes a income.
+
+  ## Examples
+
+      iex> delete_income(scope, income)
+      {:ok, %Income{}}
+
+      iex> delete_income(scope, income)
+      {:error, %Ecto.Changeset{}}
+
+  """
+  def delete_income(%Scope{} = scope, %Income{} = income) do
+    true = income.user_id == scope.user.id
+
+    with {:ok, income = %Income{}} <-
+           Repo.delete(income) do
+      broadcast_income(scope, {:deleted, income})
+      {:ok, income}
+    end
+  end
+
+  @doc """
+  Returns an `%Ecto.Changeset{}` for tracking income changes.
+
+  ## Examples
+
+      iex> change_income(scope, income)
+      %Ecto.Changeset{data: %Income{}}
+
+  """
+  def change_income(%Scope{} = scope, %Income{} = income, attrs \\ %{}) do
+    true = income.user_id == scope.user.id
+
+    Income.changeset(income, attrs, scope)
+  end
 end

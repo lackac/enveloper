@@ -59,6 +59,11 @@ defmodule EnveloperWeb.Router do
       live "/envelopes/new", EnvelopeLive.Form, :new
       live "/envelopes/:id", EnvelopeLive.Show, :show
       live "/envelopes/:id/edit", EnvelopeLive.Form, :edit
+
+      live "/incomes", IncomeLive.Index, :index
+      live "/incomes/new", IncomeLive.Form, :new
+      live "/incomes/:id", IncomeLive.Show, :show
+      live "/incomes/:id/edit", IncomeLive.Form, :edit
     end
 
     post "/users/update-password", UserSessionController, :update_password

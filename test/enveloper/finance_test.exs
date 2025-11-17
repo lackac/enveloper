@@ -90,4 +90,92 @@ defmodule Enveloper.FinanceTest do
       assert %Ecto.Changeset{} = Finance.change_envelope(scope, envelope)
     end
   end
+
+  describe "incomes" do
+    alias Enveloper.Finance.Income
+
+    import Enveloper.AccountsFixtures, only: [user_scope_fixture: 0]
+    import Enveloper.FinanceFixtures
+
+    @invalid_attrs %{description: nil, amount: nil}
+
+    test "list_incomes/1 returns all scoped incomes" do
+      scope = user_scope_fixture()
+      other_scope = user_scope_fixture()
+      income = income_fixture(scope)
+      other_income = income_fixture(other_scope)
+      assert Finance.list_incomes(scope) == [income]
+      assert Finance.list_incomes(other_scope) == [other_income]
+    end
+
+    test "get_income!/2 returns the income with given id" do
+      scope = user_scope_fixture()
+      income = income_fixture(scope)
+      other_scope = user_scope_fixture()
+      assert Finance.get_income!(scope, income.id) == income
+      assert_raise Ecto.NoResultsError, fn -> Finance.get_income!(other_scope, income.id) end
+    end
+
+    test "create_income/2 with valid data creates a income" do
+      valid_attrs = %{description: "some description", amount: 42}
+      scope = user_scope_fixture()
+
+      assert {:ok, %Income{} = income} = Finance.create_income(scope, valid_attrs)
+      assert income.description == "some description"
+      assert income.amount == 42
+      assert income.user_id == scope.user.id
+    end
+
+    test "create_income/2 with invalid data returns error changeset" do
+      scope = user_scope_fixture()
+      assert {:error, %Ecto.Changeset{}} = Finance.create_income(scope, @invalid_attrs)
+    end
+
+    test "update_income/3 with valid data updates the income" do
+      scope = user_scope_fixture()
+      income = income_fixture(scope)
+      update_attrs = %{description: "some updated description", amount: 43}
+
+      assert {:ok, %Income{} = income} = Finance.update_income(scope, income, update_attrs)
+      assert income.description == "some updated description"
+      assert income.amount == 43
+    end
+
+    test "update_income/3 with invalid scope raises" do
+      scope = user_scope_fixture()
+      other_scope = user_scope_fixture()
+      income = income_fixture(scope)
+
+      assert_raise MatchError, fn ->
+        Finance.update_income(other_scope, income, %{})
+      end
+    end
+
+    test "update_income/3 with invalid data returns error changeset" do
+      scope = user_scope_fixture()
+      income = income_fixture(scope)
+      assert {:error, %Ecto.Changeset{}} = Finance.update_income(scope, income, @invalid_attrs)
+      assert income == Finance.get_income!(scope, income.id)
+    end
+
+    test "delete_income/2 deletes the income" do
+      scope = user_scope_fixture()
+      income = income_fixture(scope)
+      assert {:ok, %Income{}} = Finance.delete_income(scope, income)
+      assert_raise Ecto.NoResultsError, fn -> Finance.get_income!(scope, income.id) end
+    end
+
+    test "delete_income/2 with invalid scope raises" do
+      scope = user_scope_fixture()
+      other_scope = user_scope_fixture()
+      income = income_fixture(scope)
+      assert_raise MatchError, fn -> Finance.delete_income(other_scope, income) end
+    end
+
+    test "change_income/2 returns a income changeset" do
+      scope = user_scope_fixture()
+      income = income_fixture(scope)
+      assert %Ecto.Changeset{} = Finance.change_income(scope, income)
+    end
+  end
 end
