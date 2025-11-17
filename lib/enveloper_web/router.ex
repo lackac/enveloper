@@ -54,6 +54,11 @@ defmodule EnveloperWeb.Router do
       on_mount: [{EnveloperWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
+
+      live "/envelopes", EnvelopeLive.Index, :index
+      live "/envelopes/new", EnvelopeLive.Form, :new
+      live "/envelopes/:id", EnvelopeLive.Show, :show
+      live "/envelopes/:id/edit", EnvelopeLive.Form, :edit
     end
 
     post "/users/update-password", UserSessionController, :update_password

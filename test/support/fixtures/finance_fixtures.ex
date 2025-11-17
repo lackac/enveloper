@@ -1,0 +1,20 @@
+defmodule Enveloper.FinanceFixtures do
+  @moduledoc """
+  This module defines test helpers for creating
+  entities via the `Enveloper.Finance` context.
+  """
+
+  @doc """
+  Generate a envelope.
+  """
+  def envelope_fixture(scope, attrs \\ %{}) do
+    attrs =
+      Enum.into(attrs, %{
+        balance: 42,
+        name: "some name"
+      })
+
+    {:ok, envelope} = Enveloper.Finance.create_envelope(scope, attrs)
+    envelope
+  end
+end
