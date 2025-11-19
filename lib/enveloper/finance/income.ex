@@ -6,6 +6,7 @@ defmodule Enveloper.Finance.Income do
     field :amount, :integer
     field :description, :string
     field :user_id, :id
+    has_many :allocations, Enveloper.Finance.Allocation
 
     timestamps(type: :utc_datetime)
   end

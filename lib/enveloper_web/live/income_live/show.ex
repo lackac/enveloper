@@ -1,4 +1,5 @@
 defmodule EnveloperWeb.IncomeLive.Show do
+  alias Enveloper.Finance.Envelope
   use EnveloperWeb, :live_view
 
   alias Enveloper.Finance
@@ -23,21 +24,80 @@ defmodule EnveloperWeb.IncomeLive.Show do
       <.list>
         <:item title="Amount">{@income.amount}</:item>
         <:item title="Description">{@income.description}</:item>
+        <:item title="Available to Allocate">{@available_amount}</:item>
       </.list>
+
+      <%= if @available_amount > 0 do %>
+        <div>
+          <.header>Allocate to Envelope</.header>
+          <.form for={@form} id="allocation-form" phx-submit="save_allocation">
+            <.input
+              field={@form[:envelope_id]}
+              type="select"
+              label="Envelope"
+              options={@envelope_options}
+            />
+            <.input
+              field={@form[:amount]}
+              type="number"
+              label="Amount"
+            />
+            <div class="mt-4">
+              <.button phx-disable-with="Allocating..." variant="primary">Allocate</.button>
+            </div>
+          </.form>
+        </div>
+      <% end %>
     </Layouts.app>
     """
   end
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
+    scope = socket.assigns.current_scope
+
     if connected?(socket) do
-      Finance.subscribe_incomes(socket.assigns.current_scope)
+      Finance.subscribe_incomes(scope)
     end
+
+    income = Finance.get_income!(scope, id)
 
     {:ok,
      socket
      |> assign(:page_title, "Show Income")
-     |> assign(:income, Finance.get_income!(socket.assigns.current_scope, id))}
+     |> assign(:income, income)
+     |> assign(:available_amount, Finance.available_income_amount(scope, income))
+     |> assign(:form, to_form(Finance.Allocation.changeset(%Finance.Allocation{}, %{}, scope)))
+     |> assign(:envelope_options, envelope_options(scope))}
+  end
+
+  defp envelope_options(scope) do
+    Finance.list_envelopes(scope)
+    |> Enum.map(fn e -> {e.name, e.id} end)
+  end
+
+  @impl true
+  def handle_event("save_allocation", %{"allocation" => allocation_params}, socket) do
+    allocation_params = Map.put(allocation_params, "income_id", socket.assigns.income.id)
+    scope = socket.assigns.current_scope
+
+    case Finance.create_allocation(scope, allocation_params) do
+      {:ok, _allocation} ->
+        income = Finance.get_income!(scope, socket.assigns.income.id)
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Money allocated successfully")
+         |> assign(:income, income)
+         |> assign(:available_amount, Finance.available_income_amount(scope, income))
+         |> assign(
+           :form,
+           to_form(Finance.Allocation.changeset(%Finance.Allocation{}, %{}, scope))
+         )}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, form: to_form(changeset))}
+    end
   end
 
   @impl true

@@ -283,4 +283,39 @@ defmodule Enveloper.Finance do
 
     Income.changeset(income, attrs, scope)
   end
+
+  alias Enveloper.Finance.Allocation
+
+  def list_allocations_for_income(%Scope{} = scope, income_id) do
+    Repo.all(
+      from a in Allocation,
+        where: a.income_id == ^income_id and a.user_id == ^scope.user.id,
+        preload: [:envelope]
+    )
+  end
+
+  def available_income_amount(%Scope{} = scope, %Income{} = income) do
+    allocated =
+      Repo.one(
+        from a in Allocation,
+          where: a.income_id == ^income.id and a.user_id == ^scope.user.id,
+          select: sum(a.amount)
+      ) || 0
+
+    income.amount - allocated
+  end
+
+  def calculate_envelope_balance(%Scope{} = scope, envelope_id) do
+    Repo.one(
+      from a in Allocation,
+        where: a.envelope_id == ^envelope_id and a.user_id == ^scope.user.id,
+        select: sum(a.amount)
+    ) || 0
+  end
+
+  def create_allocation(%Scope{} = scope, attrs) do
+    %Allocation{}
+    |> Allocation.changeset(attrs, scope)
+    |> Repo.insert()
+  end
 end

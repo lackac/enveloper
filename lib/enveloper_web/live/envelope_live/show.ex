@@ -22,7 +22,7 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
 
       <.list>
         <:item title="Name">{@envelope.name}</:item>
-        <:item title="Balance">{@envelope.balance}</:item>
+        <:item title="Balance">{@envelope_balance}</:item>
       </.list>
     </Layouts.app>
     """
@@ -30,14 +30,19 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
+    scope = socket.assigns.current_scope
+
     if connected?(socket) do
-      Finance.subscribe_envelopes(socket.assigns.current_scope)
+      Finance.subscribe_envelopes(scope)
     end
+
+    envelope = Finance.get_envelope!(scope, id)
 
     {:ok,
      socket
      |> assign(:page_title, "Show Envelope")
-     |> assign(:envelope, Finance.get_envelope!(socket.assigns.current_scope, id))}
+     |> assign(:envelope, envelope)
+     |> assign(:envelope_balance, Finance.calculate_envelope_balance(scope, envelope.id))}
   end
 
   @impl true
