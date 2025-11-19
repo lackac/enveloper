@@ -65,10 +65,11 @@ defmodule EnveloperWeb.EnvelopeLive.Index do
   @impl true
   def handle_info({type, %Enveloper.Finance.Envelope{}}, socket)
       when type in [:created, :updated, :deleted] do
-    {:noreply, stream(socket, :envelopes, list_envelopes(socket.assigns.current_scope), reset: true)}
+    {:noreply,
+     stream(socket, :envelopes, list_envelopes(socket.assigns.current_scope), reset: true)}
   end
 
   defp list_envelopes(current_scope) do
-    Finance.list_envelopes(current_scope)
+    Finance.list_envelopes_with_balance(current_scope)
   end
 end

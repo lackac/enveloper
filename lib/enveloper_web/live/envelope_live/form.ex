@@ -15,7 +15,6 @@ defmodule EnveloperWeb.EnvelopeLive.Form do
 
       <.form for={@form} id="envelope-form" phx-change="validate" phx-submit="save">
         <.input field={@form[:name]} type="text" label="Name" />
-        <.input field={@form[:balance]} type="number" label="Balance" />
         <footer>
           <.button phx-disable-with="Saving..." variant="primary">Save Envelope</.button>
           <.button navigate={return_path(@current_scope, @return_to, @envelope)}>Cancel</.button>
@@ -56,7 +55,13 @@ defmodule EnveloperWeb.EnvelopeLive.Form do
 
   @impl true
   def handle_event("validate", %{"envelope" => envelope_params}, socket) do
-    changeset = Finance.change_envelope(socket.assigns.current_scope, socket.assigns.envelope, envelope_params)
+    changeset =
+      Finance.change_envelope(
+        socket.assigns.current_scope,
+        socket.assigns.envelope,
+        envelope_params
+      )
+
     {:noreply, assign(socket, form: to_form(changeset, action: :validate))}
   end
 
@@ -65,7 +70,11 @@ defmodule EnveloperWeb.EnvelopeLive.Form do
   end
 
   defp save_envelope(socket, :edit, envelope_params) do
-    case Finance.update_envelope(socket.assigns.current_scope, socket.assigns.envelope, envelope_params) do
+    case Finance.update_envelope(
+           socket.assigns.current_scope,
+           socket.assigns.envelope,
+           envelope_params
+         ) do
       {:ok, envelope} ->
         {:noreply,
          socket

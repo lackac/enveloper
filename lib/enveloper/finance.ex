@@ -44,6 +44,28 @@ defmodule Enveloper.Finance do
     Repo.all_by(Envelope, user_id: scope.user.id)
   end
 
+  def list_envelopes_with_balance(%Scope{} = scope) do
+    allocations =
+      from a in Allocation,
+        where: a.envelope_id == parent_as(:envelope).id,
+        select: coalesce(sum(a.amount), 0)
+
+    spendings =
+      from s in Spending,
+        where: s.envelope_id == parent_as(:envelope).id,
+        select: coalesce(sum(s.amount), 0)
+
+    Repo.all(
+      from e in Envelope,
+        as: :envelope,
+        where: e.user_id == ^scope.user.id,
+        select: %{
+          e
+          | balance: subquery(allocations) - subquery(spendings)
+        }
+    )
+  end
+
   @doc """
   Gets a single envelope.
 
