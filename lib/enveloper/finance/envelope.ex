@@ -7,6 +7,7 @@ defmodule Enveloper.Finance.Envelope do
     field :balance, :integer, default: 0
     field :user_id, :id
     has_many :allocations, Enveloper.Finance.Allocation
+    has_many :spendings, Enveloper.Finance.Spending
 
     timestamps(type: :utc_datetime)
   end

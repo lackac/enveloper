@@ -24,6 +24,27 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
         <:item title="Name">{@envelope.name}</:item>
         <:item title="Balance">{@envelope_balance}</:item>
       </.list>
+
+      <%= if @envelope_balance > 0 do %>
+        <div>
+          <.header>Record Spending</.header>
+          <.form for={@form} id="spending-form" phx-submit="save_spending">
+            <.input
+              field={@form[:description]}
+              type="text"
+              label="Description"
+            />
+            <.input
+              field={@form[:amount]}
+              type="number"
+              label="Amount"
+            />
+            <div>
+              <.button phx-disable-with="Spending..." variant="primary">Spend</.button>
+            </div>
+          </.form>
+        </div>
+      <% end %>
     </Layouts.app>
     """
   end
@@ -42,7 +63,32 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
      socket
      |> assign(:page_title, "Show Envelope")
      |> assign(:envelope, envelope)
-     |> assign(:envelope_balance, Finance.calculate_envelope_balance(scope, envelope.id))}
+     |> assign(:envelope_balance, Finance.calculate_envelope_balance(scope, envelope.id))
+     |> assign(:form, to_form(Finance.Spending.changeset(%Finance.Spending{}, %{}, scope)))}
+  end
+
+  @impl true
+  def handle_event("save_spending", %{"spending" => spending_params}, socket) do
+    spending_params = Map.put(spending_params, "envelope_id", socket.assigns.envelope.id)
+    scope = socket.assigns.current_scope
+
+    case Finance.create_spending(scope, spending_params) do
+      {:ok, _spending} ->
+        envelope = Finance.get_envelope!(scope, socket.assigns.envelope.id)
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Spending recorded successfully")
+         |> assign(:envelope, envelope)
+         |> assign(:envelope_balance, Finance.calculate_envelope_balance(scope, envelope.id))
+         |> assign(
+           :form,
+           to_form(Finance.Spending.changeset(%Finance.Spending{}, %{}, scope))
+         )}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, form: to_form(changeset))}
+    end
   end
 
   @impl true

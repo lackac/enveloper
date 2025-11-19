@@ -6,8 +6,8 @@ defmodule Enveloper.Finance do
   import Ecto.Query, warn: false
   alias Enveloper.Repo
 
-  alias Enveloper.Finance.Envelope
   alias Enveloper.Accounts.Scope
+  alias Enveloper.Finance.{Envelope, Allocation, Spending}
 
   @doc """
   Subscribes to scoped notifications about any envelope changes.
@@ -284,8 +284,6 @@ defmodule Enveloper.Finance do
     Income.changeset(income, attrs, scope)
   end
 
-  alias Enveloper.Finance.Allocation
-
   def list_allocations_for_income(%Scope{} = scope, income_id) do
     Repo.all(
       from a in Allocation,
@@ -306,16 +304,32 @@ defmodule Enveloper.Finance do
   end
 
   def calculate_envelope_balance(%Scope{} = scope, envelope_id) do
-    Repo.one(
-      from a in Allocation,
-        where: a.envelope_id == ^envelope_id and a.user_id == ^scope.user.id,
-        select: sum(a.amount)
-    ) || 0
+    allocated =
+      Repo.one(
+        from a in Allocation,
+          where: a.envelope_id == ^envelope_id and a.user_id == ^scope.user.id,
+          select: sum(a.amount)
+      ) || 0
+
+    spent =
+      Repo.one(
+        from s in Spending,
+          where: s.envelope_id == ^envelope_id and s.user_id == ^scope.user.id,
+          select: sum(s.amount)
+      ) || 0
+
+    allocated - spent
   end
 
   def create_allocation(%Scope{} = scope, attrs) do
     %Allocation{}
     |> Allocation.changeset(attrs, scope)
+    |> Repo.insert()
+  end
+
+  def create_spending(%Scope{} = scope, attrs) do
+    %Spending{}
+    |> Spending.changeset(attrs, scope)
     |> Repo.insert()
   end
 end

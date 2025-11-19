@@ -1,5 +1,4 @@
 defmodule EnveloperWeb.IncomeLive.Show do
-  alias Enveloper.Finance.Envelope
   use EnveloperWeb, :live_view
 
   alias Enveloper.Finance
