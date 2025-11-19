@@ -327,6 +327,14 @@ defmodule Enveloper.Finance do
     |> Repo.insert()
   end
 
+  def list_spendings_for_envelope(%Scope{} = scope, envelope_id) do
+    Repo.all(
+      from s in Spending,
+        where: s.envelope_id == ^envelope_id and s.user_id == ^scope.user.id,
+        order_by: [desc: s.inserted_at]
+    )
+  end
+
   def create_spending(%Scope{} = scope, attrs) do
     %Spending{}
     |> Spending.changeset(attrs, scope)

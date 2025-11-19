@@ -45,6 +45,18 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
           </.form>
         </div>
       <% end %>
+
+      <div>
+        <.header>
+          Spending History
+        </.header>
+
+        <.table id="spendings" rows={@spendings}>
+          <:col :let={spending} label="Description">{spending.description || "-"}</:col>
+          <:col :let={spending} label="Amount">{spending.amount}</:col>
+          <:col :let={spending} label="Date">{Calendar.strftime(spending.inserted_at, "%c")}</:col>
+        </.table>
+      </div>
     </Layouts.app>
     """
   end
@@ -64,7 +76,8 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
      |> assign(:page_title, "Show Envelope")
      |> assign(:envelope, envelope)
      |> assign(:envelope_balance, Finance.calculate_envelope_balance(scope, envelope.id))
-     |> assign(:form, to_form(Finance.Spending.changeset(%Finance.Spending{}, %{}, scope)))}
+     |> assign(:form, to_form(Finance.Spending.changeset(%Finance.Spending{}, %{}, scope)))
+     |> assign(:spendings, Finance.list_spendings_for_envelope(scope, envelope.id))}
   end
 
   @impl true
@@ -84,7 +97,8 @@ defmodule EnveloperWeb.EnvelopeLive.Show do
          |> assign(
            :form,
            to_form(Finance.Spending.changeset(%Finance.Spending{}, %{}, scope))
-         )}
+         )
+         |> assign(:spendings, Finance.list_spendings_for_envelope(scope, envelope.id))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, form: to_form(changeset))}
