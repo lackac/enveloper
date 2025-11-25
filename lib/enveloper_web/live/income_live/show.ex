@@ -2,6 +2,26 @@ defmodule EnveloperWeb.IncomeLive.Show do
   use EnveloperWeb, :live_view
 
   alias Enveloper.Finance
+  import EnveloperWeb.IncomeLive.Comps, only: [greet: 1]
+  alias EnveloperWeb.IncomeLive.Other
+
+  def some_function do
+    greet(%{})
+  end
+
+  def a_button do
+    button(%{})
+  end
+
+  def from_regular_elixir do
+    Other.other(%{})
+  end
+
+  def bye(assigns) do
+    ~H"""
+    <div>Bye</div>
+    """
+  end
 
   @impl true
   def render(assigns) do
@@ -9,6 +29,9 @@ defmodule EnveloperWeb.IncomeLive.Show do
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>
         Income {@income.id}
+        <.greet></.greet>
+        <Other.other/>
+        <.bye></.bye>
         <:subtitle>This is a income record from your database.</:subtitle>
         <:actions>
           <.button navigate={~p"/incomes"}>
